@@ -1,0 +1,30 @@
+name: Verify VoiceNote 1.3
+on:
+  push:
+    branches: [verify/voicenote-1.3]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Generate the Xcode project
+        run: |
+          xcodebuild -version
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen generate --quiet
+      - name: Build the app and share extension for iOS Simulator
+        run: |
+          xcodebuild -project VoiceNote.xcodeproj -scheme VoiceNote \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Run Domain tests
+        if: success() || failure()
+        run: swift test --package-path Packages/Domain
+      - name: Run AudioIO tests
+        if: success() || failure()
+        run: swift test --package-path Packages/AudioIO
